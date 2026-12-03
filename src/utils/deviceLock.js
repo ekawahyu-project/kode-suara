@@ -7,6 +7,7 @@ export const STORAGE_KEYS = {
   PROFILE: 'kodesuara_profile',
 };
 
+// Initial example entries required by PRD, explicitly tagged as demo seed records.
 export const SEED_LOGS = [
   {
     id: 'log-1732760001',
@@ -18,7 +19,8 @@ export const SEED_LOGS = [
     checksumValid: true,
     mode: 'ULTRASONIC',
     snrDb: 28,
-    status: 'Terverifikasi',
+    status: 'Contoh Demo',
+    isDemoSeed: true,
   },
   {
     id: 'log-1732760002',
@@ -30,7 +32,8 @@ export const SEED_LOGS = [
     checksumValid: true,
     mode: 'AUDIBLE',
     snrDb: 34,
-    status: 'Terverifikasi',
+    status: 'Contoh Demo',
+    isDemoSeed: true,
   },
 ];
 
@@ -48,7 +51,7 @@ function safeWriteJSON(key, value) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Ignore storage quota or private mode errors gracefully
+    // Ignore storage quota or restricted storage errors.
   }
 }
 
@@ -163,18 +166,23 @@ export function addAttendanceLog({
     mode,
     snrDb: Math.round(snrDb),
     status,
+    isDemoSeed: false,
   };
   const next = [entry, ...logs];
   safeWriteJSON(STORAGE_KEYS.LOGS, next);
   return { entry, logs: next };
 }
 
-/**
- * Reset attendance demo data back to initial seed entries and clear Device Lock tokens
- * so judges can re-test scanning the same tokens immediately.
- */
+// Restores initial demo entries and clears claimed tokens so judges can re-scan immediately.
 export function resetDemoData() {
   safeWriteJSON(STORAGE_KEYS.LOGS, SEED_LOGS);
   safeWriteJSON(STORAGE_KEYS.USED_TOKENS, []);
   return [...SEED_LOGS];
+}
+
+// Clears all records completely so users can start an empty live class session.
+export function clearAllLogs() {
+  safeWriteJSON(STORAGE_KEYS.LOGS, []);
+  safeWriteJSON(STORAGE_KEYS.USED_TOKENS, []);
+  return [];
 }

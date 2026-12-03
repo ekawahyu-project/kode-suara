@@ -1,19 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Mic,
-  MicOff,
-  Smartphone,
-  CheckCircle2,
-  ShieldAlert,
-  AlertTriangle,
-  User,
-  Hash,
-  Sparkles,
-  Zap,
-  Bug,
-  RotateCcw,
-} from 'lucide-react';
 import SpectrumCanvas from '../components/SpectrumCanvas.jsx';
+import {
+  MicIcon,
+  StopIcon,
+  DeviceIcon,
+  CheckCircleIcon,
+  AlertIcon,
+  RefreshIcon,
+} from '../components/Icons.jsx';
 import {
   AcousticReceiver,
   DECODER_STATES,
@@ -63,7 +57,6 @@ export default function ReceivePage({
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
-  // Save profile whenever changed
   useEffect(() => {
     saveProfile({ studentName, nim });
     if (studentName.trim() && nim.trim()) {
@@ -71,7 +64,6 @@ export default function ReceivePage({
     }
   }, [studentName, nim]);
 
-  // Sync mode changes into live receiver without restarting mic
   useEffect(() => {
     if (receiverRef.current && isListening) {
       receiverRef.current.setMode(mode);
@@ -83,7 +75,6 @@ export default function ReceivePage({
     simTimersRef.current = [];
   };
 
-  // Shared validation + Device Lock pipeline (used by both real mic decoder & simulation buttons)
   const processDecodedToken = ({ token, snrDb = 30, peakFreq = 0, usedMode = modeRef.current }) => {
     const cleanToken = String(token || '').trim().toUpperCase();
     const check = inspectTokenChecksum(cleanToken);
@@ -111,7 +102,6 @@ export default function ReceivePage({
       return 'CHECKSUM_ERROR';
     }
 
-    // Device Lock Check (1 Perangkat = 1 Absen per Token/Sesi)
     if (isTokenClaimedByDevice(cleanToken)) {
       setResultInfo({
         type: 'LOCKED',
@@ -138,17 +128,15 @@ export default function ReceivePage({
       return 'DEVICE_LOCKED';
     }
 
-    // Check identity fields
     const currentName = profileRef.current.studentName.trim();
     const currentNim = profileRef.current.nim.trim();
-    const finalName = currentName || 'Mahasiswa Demo';
+    const finalName = currentName || 'Peserta Uji Demo';
     const finalNim = currentNim || '24051204099';
     if (!currentName || !currentNim) {
       setStudentName(finalName);
       setNim(finalNim);
     }
 
-    // Claim token for this device and record attendance log
     markTokenClaimedByDevice(cleanToken);
     const savedEntry = onAttendanceRecorded?.({
       studentName: finalName,
@@ -187,7 +175,7 @@ export default function ReceivePage({
     return 'SUCCESS';
   };
 
-  // Start microphone strictly inside user click event
+  // Opens microphone stream inside user click handler for autoplay and permission compliance.
   const handleToggleListening = async () => {
     clearSimTimers();
     setIsSimulating(false);
@@ -274,9 +262,9 @@ export default function ReceivePage({
       setDecoderState(DECODER_STATES.IDLE);
       setMicError(
         err?.name === 'NotAllowedError'
-          ? 'Izin mikrofon ditolak browser. Aktifkan izin mikrofon di address bar, atau gunakan tombol "Simulasikan Sinyal Valid" di bawah untuk demo darurat.'
+          ? 'Izin mikrofon ditolak browser. Aktifkan izin mikrofon di pengaturan browser, atau gunakan tombol Simulasikan Token Valid di panel uji bawah.'
           : err?.message ||
-              'Mikrofon tidak terdeteksi di perangkat ini. Gunakan tombol "Simulasikan Sinyal Valid" di bawah untuk demo.'
+              'Mikrofon tidak ditemukan pada perangkat ini. Gunakan tombol Simulasikan Token Valid di panel uji bawah.'
       );
     }
   };
@@ -294,15 +282,14 @@ export default function ReceivePage({
   };
 
   const handleFillDemoProfile = () => {
-    setStudentName('Raka Pratama');
+    setStudentName('Peserta Demo 01');
     setNim('24051204042');
     setFormError('');
   };
 
-  // Fallback Simulation: Valid Token (runs through full 4-slot decode + checksum + Device Lock)
   const runSimulation = (simToken, isValidFlow) => {
     if (!studentName.trim() || !nim.trim()) {
-      setFormError('Isi Nama Lengkap dan NIM terlebih dahulu (atau klik "Isi Cepat Demo").');
+      setFormError('Isi Nama Lengkap dan NIM terlebih dahulu, atau tekan Isi Contoh Cepat.');
       return;
     }
 
@@ -333,7 +320,7 @@ export default function ReceivePage({
           mode,
           detectedSymbol: ch,
         });
-      }, (idx + 1) * 190);
+      }, (idx + 1) * 180);
       simTimersRef.current.push(tid);
     });
 
@@ -358,7 +345,7 @@ export default function ReceivePage({
         }, TIMING.CHECKSUM_ERROR_DISPLAY_MS);
         simTimersRef.current.push(resetTid);
       }
-    }, chars.length * 190 + 180);
+    }, chars.length * 180 + 180);
 
     simTimersRef.current.push(finalizeTimer);
   };
@@ -376,7 +363,7 @@ export default function ReceivePage({
     runSimulation(corruptToken, false);
   };
 
-  // Mandatory cleanup on unmount (stops mic tracks, RAF, and AudioContext)
+  // Releases microphone tracks, animation loop, and AudioContext on page leave.
   useEffect(() => {
     return () => {
       clearSimTimers();
@@ -392,372 +379,343 @@ export default function ReceivePage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-            <Mic className="h-3.5 w-3.5" />
-            <span>Halaman Penerima / Mahasiswa</span>
-          </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
-            Dekoder Sinyal Absensi Akustik
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="page-title font-extrabold text-[#1C2128]">
+            Penerima Sinyal Mahasiswa
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Tangkap gelombang suara dari laptop dosen melalui mikrofon, verifikasi checksum secara real-time, dan kunci kehadiran per perangkat.
+          <p className="mt-1.5 text-sm leading-relaxed text-[#4A515B] sm:text-base">
+            Tangkap gelombang suara dari pemancar dosen melalui mikrofon, verifikasi checksum, lalu kunci kehadiran pada perangkat ini.
           </p>
         </div>
 
-        {/* Active Device ID Badge */}
-        <div className="flex items-center gap-2.5 rounded-xl border border-[#1F2937] bg-[#111827] px-4 py-2.5">
-          <Smartphone className="h-4 w-4 text-cyan-400" />
+        <div className="clay-well flex items-center gap-2.5 px-4 py-2.5">
+          <DeviceIcon className="h-4 w-4 text-[#A33015]" />
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Device Binding ID
-            </div>
-            <div className="font-mono-tech text-xs font-bold text-slate-100">{deviceId}</div>
+            <div className="text-[11px] font-medium text-[#4A515B]">Device Binding ID</div>
+            <div className="font-mono-tech text-xs font-bold text-[#1C2128]">{deviceId}</div>
           </div>
         </div>
       </div>
 
-      {/* Main Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left Column: Identity Form + Mode & Mic Controls */}
-        <div className="space-y-6 lg:col-span-5">
-          {/* Student Identity Form */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#111827] p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
-                Identitas Mahasiswa
-              </h2>
-              <button
-                type="button"
-                onClick={handleFillDemoProfile}
-                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[11px] font-semibold text-cyan-300 transition-colors hover:bg-cyan-500/20"
-              >
-                <Sparkles className="h-3 w-3" />
-                Isi Cepat Demo
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-3.5">
-              <div>
-                <label
-                  htmlFor="student-name"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-400"
-                >
-                  <User className="h-3.5 w-3.5 text-slate-500" />
-                  Nama Lengkap
-                </label>
-                <input
-                  id="student-name"
-                  type="text"
-                  value={studentName}
-                  onChange={(e) => setStudentName(e.target.value)}
-                  placeholder="Contoh: Raka Pratama"
-                  className="w-full rounded-xl border border-[#1F2937] bg-[#090D16] px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-600 transition-colors focus:border-cyan-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="student-nim"
-                  className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-400"
-                >
-                  <Hash className="h-3.5 w-3.5 text-slate-500" />
-                  NIM
-                </label>
-                <input
-                  id="student-nim"
-                  type="text"
-                  value={nim}
-                  onChange={(e) => setNim(e.target.value)}
-                  placeholder="Contoh: 24051204042"
-                  className="w-full rounded-xl border border-[#1F2937] bg-[#090D16] px-3.5 py-2.5 font-mono-tech text-sm text-slate-100 placeholder-slate-600 transition-colors focus:border-cyan-500 focus:outline-none"
-                />
-              </div>
-
-              {formError && (
-                <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
-                  {formError}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Receiver Controls */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#111827] p-5">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
-              Mode Frekuensi &amp; Mikrofon
-            </h2>
-
-            <div className="mt-3.5 grid grid-cols-2 gap-2.5">
-              {Object.values(MODES).map((m) => {
-                const selected = mode === m.id;
-                const isUltra = m.id === 'ULTRASONIC';
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => onModeChange(m.id)}
-                    className={`rounded-xl border px-3 py-3 text-left transition-all ${
-                      selected
-                        ? isUltra
-                          ? 'border-amber-500/60 bg-amber-500/10 text-amber-300'
-                          : 'border-cyan-500/60 bg-cyan-500/10 text-cyan-300'
-                        : 'border-[#1F2937] bg-[#090D16] text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                    }`}
-                  >
-                    <div className="text-xs font-bold">{m.id}</div>
-                    <div className="mt-0.5 font-mono-tech text-[10px] opacity-80">
-                      {m.rangeLabel}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleToggleListening}
-              className={`mt-4 flex w-full items-center justify-center gap-2.5 rounded-xl px-5 py-4 text-sm font-bold transition-all ${
-                isListening
-                  ? 'border border-red-500/50 bg-red-500/15 text-red-300 hover:bg-red-500/20'
-                  : 'bg-cyan-500 text-slate-950 shadow-[0_0_24px_rgba(6,182,212,0.28)] hover:bg-cyan-400'
-              }`}
-            >
-              {isListening ? (
-                <>
-                  <MicOff className="h-5 w-5" />
-                  <span>Hentikan Mikrofon</span>
-                </>
-              ) : (
-                <>
-                  <Mic className="h-5 w-5" />
-                  <span>Mulai Dengarkan Sinyal</span>
-                </>
-              )}
-            </button>
-
-            {micError && (
-              <div className="mt-3.5 flex items-start gap-2.5 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs leading-relaxed text-red-200">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-                <span>{micError}</span>
-              </div>
-            )}
-          </div>
+      {/* Section 1: Compact Identity Strip */}
+      <section aria-label="Identitas mahasiswa" className="clay-surface p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-base font-bold text-[#1C2128]">
+            Identitas Mahasiswa
+          </h2>
+          <button
+            type="button"
+            onClick={handleFillDemoProfile}
+            className="clay-key min-h-[44px] px-3.5 py-2 text-xs font-semibold text-[#1C2128]"
+          >
+            Isi Contoh Cepat
+          </button>
         </div>
 
-        {/* Right Column: Live FFT Spectrum + 4-Slot Token Indicator + Results */}
-        <div className="space-y-6 lg:col-span-7">
-          {/* Live FFT Spectrum Card */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#111827] p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-bold text-slate-100">
-                  Live FFT Spectrum Analyzer
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Dynamic Noise Floor + batas deteksi SNR ≥ +15 dB (toleransi ±45 Hz)
-                </p>
-              </div>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono-tech text-[11px] font-bold ${
-                  decoderState === DECODER_STATES.READING
-                    ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
-                    : decoderState === DECODER_STATES.LISTENING
-                      ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                      : decoderState === DECODER_STATES.SUCCESS
-                        ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                        : decoderState === DECODER_STATES.CHECKSUM_ERROR ||
-                            decoderState === DECODER_STATES.DEVICE_LOCKED
-                          ? 'border-red-500/40 bg-red-500/15 text-red-300'
-                          : 'border-slate-700 bg-slate-800 text-slate-400'
-                }`}
-              >
-                {decoderState}
-              </span>
-            </div>
-
-            <SpectrumCanvas
-              variant="spectrum"
-              mode={mode}
-              active={isListening}
-              receiverRef={receiverRef}
-              height={220}
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label
+              htmlFor="student-name"
+              className="mb-1.5 block text-sm font-semibold text-[#1C2128]"
+            >
+              Nama Lengkap
+            </label>
+            <input
+              id="student-name"
+              type="text"
+              value={studentName}
+              onChange={(e) => setStudentName(e.target.value)}
+              placeholder="Masukkan nama lengkap"
+              autoComplete="name"
+              className="clay-input min-h-[48px] w-full px-3.5 py-2.5 text-sm"
             />
           </div>
 
-          {/* 4-Slot Token Indicator Card */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#111827] p-5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
-                4-Slot Token Decoder
-              </h2>
-              <span className="font-mono-tech text-xs text-slate-400">
-                {capturedSymbols.length}/4 simbol terbaca
-              </span>
-            </div>
-
-            <div className="mt-4 grid grid-cols-4 gap-3">
-              {[0, 1, 2, 3].map((slotIdx) => {
-                const char = capturedSymbols[slotIdx];
-                const isChkSlot = slotIdx === 3;
-                const isNextSlot =
-                  decoderState === DECODER_STATES.READING && capturedSymbols.length === slotIdx;
-
-                let slotStyle = 'border-[#1F2937] bg-[#090D16] text-slate-600';
-                if (isSuccess) {
-                  slotStyle =
-                    'border-emerald-500 bg-emerald-500/15 text-emerald-300 shadow-[0_0_20px_rgba(16,185,129,0.2)]';
-                } else if (isLocked || isChecksumError) {
-                  slotStyle =
-                    'border-red-500 bg-red-500/15 text-red-300 shadow-[0_0_20px_rgba(239,68,68,0.2)]';
-                } else if (char) {
-                  slotStyle = isChkSlot
-                    ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-400'
-                    : 'border-cyan-500/60 bg-cyan-500/10 text-cyan-300';
-                } else if (isNextSlot) {
-                  slotStyle = 'border-cyan-400/70 bg-cyan-500/5 text-cyan-400 animate-pulse';
-                }
-
-                return (
-                  <div
-                    key={`slot-${slotIdx}`}
-                    className={`flex flex-col items-center justify-center rounded-2xl border py-5 transition-all ${slotStyle}`}
-                  >
-                    <span className="font-mono-tech text-[10px] font-bold uppercase tracking-widest opacity-70">
-                      {isChkSlot ? 'CHK' : `C${slotIdx + 1}`}
-                    </span>
-                    <span className="mt-1 font-mono-tech text-3xl font-extrabold sm:text-5xl">
-                      {char || '_'}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Outcome Cards */}
-            {isSuccess && resultInfo?.type === 'SUCCESS' && (
-              <div className="mt-5 rounded-xl border border-emerald-500/45 bg-emerald-500/10 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-400" />
-                    <div>
-                      <h3 className="text-base font-bold text-emerald-300">
-                        Absensi Berhasil Tercatat!
-                      </h3>
-                      <p className="mt-1 text-xs text-emerald-100/90">
-                        <strong>{resultInfo.studentName}</strong> ({resultInfo.nim}) terverifikasi dengan token{' '}
-                        <span className="font-mono-tech font-bold text-emerald-300">
-                          {resultInfo.token}
-                        </span>{' '}
-                        • Mode <span className="font-mono-tech">{resultInfo.mode}</span> • SNR +{resultInfo.snrDb} dB.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleResumeScan}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition-colors hover:bg-emerald-500/30"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Pindai Lagi
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {isLocked && resultInfo?.type === 'LOCKED' && (
-              <div className="mt-5 rounded-xl border border-red-500/50 bg-red-500/10 p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
-                    <ShieldAlert className="mt-0.5 h-6 w-6 shrink-0 text-red-400" />
-                    <div>
-                      <h3 className="text-sm font-bold text-red-300">
-                        Device Lock Aktif — Token Diblokir ({resultInfo.token})
-                      </h3>
-                      <p className="mt-1 text-xs text-red-200">{resultInfo.message}</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleResumeScan}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/20 px-3 py-1.5 text-xs font-semibold text-red-200 transition-colors hover:bg-red-500/30"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    Tunggu Token Baru
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {isChecksumError && (
-              <div className="mt-5 flex items-start gap-3 rounded-xl border border-red-500/45 bg-red-500/10 p-4">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-400" />
-                <div>
-                  <h3 className="text-sm font-bold text-red-300">
-                    Sinyal terganggu noise (Checksum gagal), memindai ulang...
-                  </h3>
-                  {corruptInfo && (
-                    <p className="mt-1 font-mono-tech text-xs text-red-200/90">
-                      Paket korup dibuang: {corruptInfo.token} (Ekspektasi CHK:{' '}
-                      <strong>{corruptInfo.expected}</strong>, Terbaca:{' '}
-                      <strong>{corruptInfo.actual}</strong>)
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Emergency Fallback Simulation Bar (Bottom Corner for Judges) */}
-          <div
-            className={`rounded-2xl border p-4 transition-all ${
-              micError
-                ? 'border-cyan-400 bg-cyan-500/10 shadow-[0_0_24px_rgba(6,182,212,0.2)]'
-                : 'border-[#1F2937] bg-[#111827]/80'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-bold text-slate-200">
-                  Mode Simulasi Darurat (Fallback Demo Juri)
-                </div>
-                <p className="mt-0.5 text-[11px] text-slate-400">
-                  Uji alur checksum &amp; Device Lock tanpa mikrofon. Target token aktif:{' '}
-                  <span className="font-mono-tech font-semibold text-cyan-300">
-                    {currentBroadcastToken}
-                  </span>
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isSimulating}
-                  onClick={handleSimulateValid}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-all disabled:opacity-50 ${
-                    micError
-                      ? 'animate-pulse border-cyan-400 bg-cyan-500 text-slate-950 hover:bg-cyan-400'
-                      : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-                  }`}
-                >
-                  <Zap className="h-3.5 w-3.5" />
-                  <span>Simulasikan Sinyal Valid</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isSimulating}
-                  onClick={handleSimulateCorrupt}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-50"
-                >
-                  <Bug className="h-3.5 w-3.5" />
-                  <span>Simulasikan Noise / Checksum Error</span>
-                </button>
-              </div>
-            </div>
+          <div>
+            <label
+              htmlFor="student-nim"
+              className="mb-1.5 block text-sm font-semibold text-[#1C2128]"
+            >
+              NIM
+            </label>
+            <input
+              id="student-nim"
+              type="text"
+              value={nim}
+              onChange={(e) => setNim(e.target.value)}
+              placeholder="Masukkan nomor induk mahasiswa"
+              className="clay-input min-h-[48px] w-full px-3.5 py-2.5 font-mono-tech text-sm"
+            />
           </div>
         </div>
-      </div>
+
+        {formError && (
+          <p
+            role="alert"
+            className="mt-3.5 flex items-center gap-2 rounded-[12px] border border-[#854D0E]/40 bg-[#F6E9D2] px-3.5 py-2.5 text-xs font-medium text-[#854D0E]"
+          >
+            <AlertIcon className="h-4 w-4 shrink-0" />
+            <span>{formError}</span>
+          </p>
+        )}
+      </section>
+
+      {/* Section 2: Main Receiver Console */}
+      <section aria-label="Konsol dekoder sinyal" className="clay-surface space-y-5 p-5 sm:p-6">
+        {/* Control Bar */}
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div className="clay-well grid grid-cols-2 gap-1.5 p-1.5 md:w-auto">
+            {Object.values(MODES).map((m) => {
+              const selected = mode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onModeChange(m.id)}
+                  className={`min-h-[44px] rounded-[12px] px-3.5 py-2 text-left transition-all ${
+                    selected
+                      ? 'bg-[#F6F3EC] text-[#1C2128] shadow-[inset_0_2px_2px_rgba(255,255,255,0.95),0_2px_6px_rgba(52,44,32,0.14)] ring-2 ring-[#1C2128]'
+                      : 'text-[#4A515B] hover:text-[#1C2128]'
+                  }`}
+                >
+                  <div className="text-xs font-bold">{m.id}</div>
+                  <div className="font-mono-tech text-[11px] text-[#4A515B]">{m.rangeLabel}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleToggleListening}
+            className={`${
+              isListening ? 'clay-key-danger' : 'clay-key-accent'
+            } flex min-h-[52px] items-center justify-center gap-2.5 px-6 py-3 text-sm font-bold`}
+          >
+            {isListening ? (
+              <>
+                <StopIcon className="h-4 w-4" />
+                <span>Hentikan Mikrofon</span>
+              </>
+            ) : (
+              <>
+                <MicIcon className="h-5 w-5" />
+                <span>Dengarkan Mikrofon</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        {micError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-[14px] border border-[#B42318]/40 bg-[#F9E4E2] p-3.5 text-xs leading-relaxed text-[#B42318]"
+          >
+            <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{micError}</span>
+          </div>
+        )}
+
+        {/* Live FFT Spectrum Monitor */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[#1C2128]">
+              Grafik Spektrum FFT (Dynamic Noise Floor + batas SNR +15 dB)
+            </span>
+            <span className="rounded-[8px] border border-[#70685B]/35 bg-[#DFD9CC] px-2.5 py-1 font-mono-tech text-xs font-bold text-[#1C2128]">
+              {decoderState}
+            </span>
+          </div>
+
+          <SpectrumCanvas
+            variant="spectrum"
+            mode={mode}
+            active={isListening}
+            receiverRef={receiverRef}
+            height={215}
+          />
+        </div>
+
+        {/* 4-Slot Token Indicator */}
+        <div className="space-y-3" aria-live="polite">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-[#1C2128]">Slot Dekode Token</span>
+            <span className="font-mono-tech text-[#4A515B]">
+              {capturedSymbols.length} dari 4 simbol terbaca
+            </span>
+          </div>
+
+          <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
+            {[0, 1, 2, 3].map((slotIdx) => {
+              const char = capturedSymbols[slotIdx];
+              const isChkSlot = slotIdx === 3;
+              const isCurrentSlot =
+                decoderState === DECODER_STATES.READING && capturedSymbols.length === slotIdx;
+
+              let slotClasses = 'clay-well border-2 border-transparent text-[#4A515B]';
+              if (isSuccess) {
+                slotClasses = 'border-2 border-[#176843] bg-[#E3F1E9] text-[#176843]';
+              } else if (isLocked || isChecksumError) {
+                slotClasses = 'border-2 border-[#B42318] bg-[#F9E4E2] text-[#B42318]';
+              } else if (char) {
+                slotClasses = isChkSlot
+                  ? 'border-2 border-[#176843] bg-[#E3F1E9] text-[#176843]'
+                  : 'border-2 border-[#A33015] bg-[#FAE7E2] text-[#A33015]';
+              } else if (isCurrentSlot) {
+                slotClasses = 'border-2 border-[#1C2128] bg-[#F6F3EC] text-[#1C2128]';
+              }
+
+              return (
+                <div
+                  key={`slot-${slotIdx}`}
+                  className={`flex flex-col items-center justify-center rounded-[16px] py-4 transition-colors sm:py-6 ${slotClasses}`}
+                >
+                  <span className="font-mono-tech text-[11px] font-bold">
+                    {isChkSlot ? 'CHK' : `C${slotIdx + 1}`}
+                  </span>
+                  <span className="mt-1 font-mono-tech text-3xl font-bold sm:text-5xl">
+                    {char || '_'}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Active Listening State Note (R-27) */}
+          {decoderState === DECODER_STATES.LISTENING && (
+            <div className="clay-well px-4 py-3 text-xs font-medium text-[#1C2128]">
+              Mikrofon aktif. Menunggu nada pembuka (preamble) dari pemancar dosen...
+            </div>
+          )}
+
+          {/* Success State */}
+          {isSuccess && resultInfo?.type === 'SUCCESS' && (
+            <div className="rounded-[16px] border-2 border-[#176843] bg-[#E3F1E9] p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <CheckCircleIcon className="mt-0.5 h-6 w-6 shrink-0 text-[#176843]" />
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[#176843]">
+                      Absensi Berhasil Tercatat
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#1C2128]">
+                      <strong>{resultInfo.studentName}</strong> ({resultInfo.nim}) terverifikasi dengan token{' '}
+                      <strong className="font-mono-tech">{resultInfo.token}</strong> pada mode{' '}
+                      <span className="font-mono-tech">{resultInfo.mode}</span> (SNR +{resultInfo.snrDb} dB).
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResumeScan}
+                  className="clay-key inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#176843]"
+                >
+                  <RefreshIcon className="h-4 w-4" />
+                  <span>Pindai Lagi</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Device Lock Blocked State */}
+          {isLocked && resultInfo?.type === 'LOCKED' && (
+            <div
+              role="alert"
+              className="rounded-[16px] border-2 border-[#B42318] bg-[#F9E4E2] p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-3">
+                  <AlertIcon className="mt-0.5 h-6 w-6 shrink-0 text-[#B42318]" />
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[#B42318]">
+                      Device Lock Aktif (Token {resultInfo.token})
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#1C2128]">
+                      {resultInfo.message}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResumeScan}
+                  className="clay-key inline-flex min-h-[44px] items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#B42318]"
+                >
+                  <RefreshIcon className="h-4 w-4" />
+                  <span>Tunggu Token Baru</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Checksum Error State */}
+          {isChecksumError && (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-[16px] border-2 border-[#B42318] bg-[#F9E4E2] p-4"
+            >
+              <AlertIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#B42318]" />
+              <div>
+                <h3 className="font-display text-sm font-bold text-[#B42318]">
+                  Sinyal terganggu noise (Checksum gagal), memindai ulang...
+                </h3>
+                {corruptInfo && (
+                  <p className="mt-1 font-mono-tech text-xs text-[#1C2128]">
+                    Paket korup dibuang: {corruptInfo.token} (seharusnya CHK{' '}
+                    <strong>{corruptInfo.expected}</strong>, terbaca{' '}
+                    <strong>{corruptInfo.actual}</strong>)
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Section 3: Recessed Fallback Simulation Tray */}
+      <section
+        aria-label="Panel simulasi cadangan"
+        className={`rounded-[20px] p-4 sm:p-5 ${
+          micError
+            ? 'border-2 border-[#A33015] bg-[#FAE7E2]'
+            : 'clay-well'
+        }`}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-display text-sm font-bold text-[#1C2128]">
+              Simulasi Cadangan (Uji Tanpa Mikrofon)
+            </h2>
+            <p className="mt-0.5 text-xs text-[#4A515B]">
+              Menjalankan alur validasi checksum dan Device Lock terhadap token aktif:{' '}
+              <strong className="font-mono-tech text-[#1C2128]">{currentBroadcastToken}</strong>
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={isSimulating}
+              onClick={handleSimulateValid}
+              className={`${
+                micError ? 'clay-key-accent' : 'clay-key'
+              } min-h-[44px] px-4 py-2 text-xs font-bold disabled:opacity-55`}
+            >
+              Simulasikan Token Valid
+            </button>
+
+            <button
+              type="button"
+              disabled={isSimulating}
+              onClick={handleSimulateCorrupt}
+              className="clay-key min-h-[44px] border-[#B42318] px-4 py-2 text-xs font-bold text-[#B42318] disabled:opacity-55"
+            >
+              Simulasikan Paket Rusak
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

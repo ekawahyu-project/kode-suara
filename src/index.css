@@ -1,34 +1,76 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --clay-ground: #EAE6DC;
+  --clay-surface: #F6F3EC;
+  --clay-well: #DFD9CC;
+  --clay-border: #70685B;
+  --clay-border-soft: rgba(112, 104, 91, 0.34);
+  --clay-ink: #1C2128;
+  --clay-ink-muted: #4A515B;
+  --clay-accent: #A33015;
+  --clay-accent-hover: #8C2710;
+  --clay-accent-tint: #FAE7E2;
+  --clay-verified: #176843;
+  --clay-verified-tint: #E3F1E9;
+  --clay-ochre: #854D0E;
+  --clay-ochre-tint: #F6E9D2;
+  --clay-danger: #B42318;
+  --clay-danger-tint: #F9E4E2;
+  --clay-screen: #1E242C;
 }
 
 @layer base {
-  html,
-  body {
-    background-color: #090D16;
-    color: #F1F5F9;
+  html {
+    background-color: var(--clay-ground);
+    color: var(--clay-ink);
     font-family: var(--font-sans);
-    min-height: 100vh;
+    scroll-padding-bottom: 6rem;
   }
 
-  /* Custom subtle dark scrollbar */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  body {
+    background-color: var(--clay-ground);
+    color: var(--clay-ink);
+    min-height: 100vh;
+    overflow-x: clip;
   }
-  ::-webkit-scrollbar-track {
-    background: #090D16;
+
+  /* Ensure every enabled interactive control shows pointer affordance (R-39). */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
-  ::-webkit-scrollbar-thumb {
-    background: #1F2937;
-    border-radius: 9999px;
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
   }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #374151;
+
+  /* High-contrast keyboard focus indicator across all controls (R-32). */
+  :focus-visible {
+    outline: 3px solid var(--clay-ink);
+    outline-offset: 2px;
   }
+}
+
+.font-display {
+  font-family: var(--font-display);
 }
 
 .font-mono-tech {
@@ -36,17 +78,192 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes pulse-signal {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.65;
-    transform: scale(1.03);
-  }
+.page-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.15rem + 1.5vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 
-.animate-pulse-signal {
-  animation: pulse-signal 1.4s ease-in-out infinite;
+/* Plane 1: Sculpted matte ceramic clay body */
+.clay-surface {
+  background-color: var(--clay-surface);
+  border: 1.5px solid rgba(112, 104, 91, 0.24);
+  border-radius: 24px;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.92),
+    inset 0 -4px 8px rgba(145, 134, 116, 0.26),
+    0 10px 22px -6px rgba(52, 44, 32, 0.14);
+}
+
+/* Plane 2: Recessed cavity carved into the clay */
+.clay-well {
+  background-color: var(--clay-well);
+  border: 1.5px solid rgba(112, 104, 91, 0.32);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 3px 7px rgba(52, 44, 32, 0.16),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.72);
+}
+
+/* Plane 3: Tactile push-button key (neutral clay) */
+.clay-key {
+  background-color: var(--clay-surface);
+  color: var(--clay-ink);
+  border: 1.5px solid var(--clay-border);
+  border-radius: 14px;
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.92),
+    inset 0 -3px 5px rgba(145, 134, 116, 0.34),
+    0 4px 10px -2px rgba(52, 44, 32, 0.16);
+  transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+}
+
+.clay-key:hover:not(:disabled) {
+  background-color: #FCFBF8;
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.96),
+    inset 0 -3px 5px rgba(145, 134, 116, 0.32),
+    0 6px 14px -2px rgba(52, 44, 32, 0.19);
+}
+
+.clay-key:active:not(:disabled),
+.clay-key-pressed {
+  transform: translateY(1px);
+  background-color: var(--clay-well);
+  box-shadow:
+    inset 0 3px 6px rgba(52, 44, 32, 0.2),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.7);
+}
+
+/* Primary acoustic vermilion hardware key */
+.clay-key-accent {
+  background-color: var(--clay-accent);
+  color: #FFFFFF;
+  border: 1.5px solid #6E1E0C;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 180, 158, 0.42),
+    inset 0 -4px 7px rgba(68, 16, 5, 0.42),
+    0 7px 16px -4px rgba(110, 30, 12, 0.38);
+  transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+}
+
+.clay-key-accent:hover:not(:disabled) {
+  background-color: var(--clay-accent-hover);
+  transform: translateY(-1px);
+}
+
+.clay-key-accent:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 3px 7px rgba(68, 16, 5, 0.5),
+    inset 0 -1px 2px rgba(255, 180, 158, 0.28);
+}
+
+/* Ultrasonic ochre hardware key */
+.clay-key-ochre {
+  background-color: var(--clay-ochre);
+  color: #FFFFFF;
+  border: 1.5px solid #593207;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 214, 150, 0.36),
+    inset 0 -4px 7px rgba(64, 35, 3, 0.42),
+    0 7px 16px -4px rgba(89, 50, 7, 0.34);
+  transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+}
+
+.clay-key-ochre:hover:not(:disabled) {
+  background-color: #703F0A;
+  transform: translateY(-1px);
+}
+
+.clay-key-ochre:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 3px 7px rgba(64, 35, 3, 0.5);
+}
+
+/* Stop / Danger brick red hardware key */
+.clay-key-danger {
+  background-color: var(--clay-danger);
+  color: #FFFFFF;
+  border: 1.5px solid #7A1610;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 178, 172, 0.36),
+    inset 0 -4px 7px rgba(84, 12, 8, 0.42),
+    0 7px 16px -4px rgba(122, 22, 16, 0.34);
+  transition: transform 110ms ease, box-shadow 110ms ease, background-color 110ms ease;
+}
+
+.clay-key-danger:hover:not(:disabled) {
+  background-color: #9A1D14;
+  transform: translateY(-1px);
+}
+
+.clay-key-danger:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 3px 7px rgba(84, 12, 8, 0.5);
+}
+
+/* Clay recessed input with 3:1+ border contrast */
+.clay-input {
+  background-color: #FAF8F3;
+  color: var(--clay-ink);
+  border: 1.5px solid var(--clay-border);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 2px 5px rgba(52, 44, 32, 0.14),
+    inset 0 -1px 2px rgba(255, 255, 255, 0.85);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.clay-input::placeholder {
+  color: var(--clay-ink-muted);
+}
+
+.clay-input:focus {
+  background-color: #FFFFFF;
+  border-color: var(--clay-ink);
+}
+
+/* Dark ceramic monitor bezel embedded in clay for crisp live signal readability */
+.clay-screen {
+  background-color: var(--clay-screen);
+  border: 2px solid #595247;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 4px 10px rgba(0, 0, 0, 0.45),
+    0 2px 0 rgba(255, 255, 255, 0.78);
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.75rem;
+  z-index: 60;
+  padding: 0.65rem 1rem;
+  border-radius: 12px;
+  background-color: var(--clay-ink);
+  color: #FFFFFF;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,18 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Radio,
-  Volume2,
-  ShieldAlert,
-  RefreshCw,
-  Repeat,
-  ShieldCheck,
-  Clock,
-  Sparkles,
-  CheckCircle2,
-  Square,
-} from 'lucide-react';
 import SpectrumCanvas from '../components/SpectrumCanvas.jsx';
 import SecurityModal from '../components/SecurityModal.jsx';
+import {
+  BroadcastIcon,
+  RefreshIcon,
+  RepeatIcon,
+  ShieldIcon,
+  StopIcon,
+  AlertIcon,
+} from '../components/Icons.jsx';
 import {
   AcousticTransmitter,
   MODES,
@@ -45,7 +41,6 @@ export default function BroadcastPage({
   latestTokenRef.current = token;
   latestModeRef.current = mode;
 
-  // Initialize transmitter instance lazily (AudioContext is only created inside onClick)
   if (!transmitterRef.current) {
     transmitterRef.current = new AcousticTransmitter();
   }
@@ -102,16 +97,15 @@ export default function BroadcastPage({
     } catch (err) {
       setIsTransmitting(false);
       setActiveFrame(null);
-      setAudioError(err?.message || 'Gagal memutar sinyal Web Audio API.');
+      setAudioError(err?.message || 'Gagal memulai Web Audio API di browser ini.');
     }
   };
 
-  // User click handler: single packet broadcast (satisfies Browser Autoplay Policy)
+  // Resumes AudioContext directly inside the user click handler to satisfy browser autoplay rules.
   const handleManualBroadcast = async () => {
     await runSingleBroadcast();
   };
 
-  // User click handler: Auto-Loop every 3 seconds
   const handleToggleAutoLoop = async () => {
     if (autoLoop) {
       clearInterval(autoLoopTimerRef.current);
@@ -124,7 +118,6 @@ export default function BroadcastPage({
     }
 
     setAutoLoop(true);
-    // Resume AudioContext immediately inside user click event
     await runSingleBroadcast();
     clearInterval(autoLoopTimerRef.current);
     autoLoopTimerRef.current = setInterval(() => {
@@ -134,7 +127,6 @@ export default function BroadcastPage({
     }, 3000);
   };
 
-  // Cleanup on unmount (tab switch) — zero memory leaks
   useEffect(() => {
     return () => {
       clearInterval(autoLoopTimerRef.current);
@@ -153,144 +145,153 @@ export default function BroadcastPage({
 
   return (
     <div className="space-y-6">
-      {/* Top Page Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-xs font-semibold text-cyan-300">
-            <Radio className="h-3.5 w-3.5" />
-            <span>Halaman Pemancar / Dosen</span>
-          </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
-            Pemancar Token Akustik 16-FSK
+      {/* Header without decorative eyebrow pill */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="page-title font-extrabold text-[#1C2128]">
+            Pemancar Token Akustik
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Ubah rolling token ter-checksum menjadi sinyal frekuensi suara tanpa QR Code, tanpa Bluetooth, dan tanpa internet.
+          <p className="mt-1.5 text-sm leading-relaxed text-[#4A515B] sm:text-base">
+            Ubah rolling token 4 karakter menjadi nada frekuensi 16-FSK dari speaker laptop untuk ditangkap mikrofon mahasiswa di ruangan yang sama.
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setSecurityModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-300 transition-all hover:border-emerald-400/60 hover:bg-emerald-500/15 sm:text-sm"
+          className="clay-key inline-flex min-h-[44px] items-center gap-2 px-4 py-2.5 text-sm font-semibold text-[#1C2128]"
         >
-          <ShieldCheck className="h-4 w-4 text-emerald-400" />
-          <span>Info Keamanan &amp; Produksi</span>
+          <ShieldIcon className="h-4 w-4 text-[#176843]" />
+          <span>Info Keamanan dan Produksi</span>
         </button>
       </div>
 
-      {/* Main Grid */}
+      {/* Asymmetric Hardware Console Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Token Card + Controls */}
-        <div className="space-y-6 lg:col-span-7">
-          {/* Rolling Token Card */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#111827] p-6 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  Rolling Token Aktif
-                </span>
-                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono-tech text-[10px] font-bold text-emerald-400">
-                  3-HEX + 1-CHK
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono-tech text-xs text-slate-300">
-                  <Clock className="h-3.5 w-3.5 text-cyan-400" />
-                  Berganti dalam <strong className="text-cyan-300">{secondsLeft}s</strong>
-                </span>
-                <button
-                  type="button"
-                  onClick={onRotateToken}
-                  title="Buat token acak baru sekarang"
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#1F2937] bg-[#090D16] px-2.5 py-1 text-xs font-medium text-slate-300 transition-colors hover:border-cyan-500/40 hover:text-cyan-300"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>Acak</span>
-                </button>
-              </div>
+        {/* Primary Transmitter Deck */}
+        <section
+          aria-label="Konsol pemancar token"
+          className="clay-surface space-y-6 p-5 sm:p-7 lg:col-span-7"
+        >
+          {/* Token Rotation Header */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-base font-bold text-[#1C2128]">
+                Token Aktif (3 Hex + 1 Checksum)
+              </h2>
+              <p className="mt-0.5 text-xs text-[#4A515B]">
+                Berganti otomatis dalam{' '}
+                <strong className="font-mono-tech text-[#1C2128]">{secondsLeft} detik</strong>
+              </p>
             </div>
 
-            {/* 4-Character Big Display */}
-            <div className="mt-5 grid grid-cols-4 gap-3 sm:gap-4">
-              {payloadChars.map((ch, idx) => {
-                const isSendingThis = activeFrame && activeFrame.dataSlot === idx;
-                return (
-                  <div
-                    key={`payload-${idx}`}
-                    className={`relative flex flex-col items-center justify-center rounded-2xl border py-5 transition-all sm:py-7 ${
-                      isSendingThis
-                        ? 'scale-[1.03] border-cyan-400 bg-cyan-500/20 shadow-[0_0_24px_rgba(6,182,212,0.35)]'
-                        : 'border-[#1F2937] bg-[#090D16]'
+            <button
+              type="button"
+              onClick={onRotateToken}
+              className="clay-key inline-flex min-h-[44px] items-center gap-2 px-3.5 py-2 text-xs font-semibold sm:text-sm"
+            >
+              <RefreshIcon className="h-4 w-4 text-[#4A515B]" />
+              <span>Ganti Token</span>
+            </button>
+          </div>
+
+          {/* 4-Character Tactile Chambers (Single Focal Point) */}
+          <div className="grid grid-cols-4 gap-2.5 sm:gap-4">
+            {payloadChars.map((ch, idx) => {
+              const isSendingThis = activeFrame && activeFrame.dataSlot === idx;
+              return (
+                <div
+                  key={`payload-${idx}`}
+                  className={`flex flex-col items-center justify-center rounded-[16px] border-2 px-2 py-4 transition-all sm:py-6 ${
+                    isSendingThis
+                      ? 'border-[#A33015] bg-[#FAE7E2] shadow-[0_6px_14px_-4px_rgba(163,48,21,0.3)]'
+                      : 'clay-well border-transparent'
+                  }`}
+                >
+                  <span className="font-mono-tech text-[11px] font-semibold text-[#4A515B]">
+                    C{idx + 1}
+                  </span>
+                  <span
+                    className={`mt-1 font-mono-tech text-3xl font-bold sm:text-5xl ${
+                      isSendingThis ? 'text-[#A33015]' : 'text-[#1C2128]'
                     }`}
                   >
-                    <span className="font-mono-tech text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                      C{idx + 1}
-                    </span>
-                    <span className="mt-1 font-mono-tech text-4xl font-extrabold text-cyan-400 sm:text-6xl">
-                      {ch}
-                    </span>
-                    <span className="mt-2 font-mono-tech text-[10px] text-slate-500">
-                      {packetFrames[idx + 1]?.frequency} Hz
-                    </span>
-                  </div>
-                );
-              })}
+                    {ch}
+                  </span>
+                  <span className="mt-1.5 font-mono-tech text-[11px] text-[#4A515B]">
+                    {packetFrames[idx + 1]?.frequency} Hz
+                  </span>
+                </div>
+              );
+            })}
 
-              {/* 4th Character: Checksum */}
-              <div
-                className={`relative flex flex-col items-center justify-center rounded-2xl border py-5 transition-all sm:py-7 ${
+            {/* 4th Chamber: Checksum */}
+            <div
+              className={`flex flex-col items-center justify-center rounded-[16px] border-2 px-2 py-4 transition-all sm:py-6 ${
+                activeFrame && activeFrame.dataSlot === 3
+                  ? 'border-[#176843] bg-[#176843] text-white shadow-[0_6px_14px_-4px_rgba(23,104,67,0.35)]'
+                  : 'border-[#176843]/45 bg-[#E3F1E9] shadow-[inset_0_3px_6px_rgba(23,104,67,0.14)]'
+              }`}
+            >
+              <span
+                className={`rounded-[6px] px-1.5 py-0.5 font-mono-tech text-[10px] font-bold ${
                   activeFrame && activeFrame.dataSlot === 3
-                    ? 'scale-[1.03] border-emerald-400 bg-emerald-500/20 shadow-[0_0_24px_rgba(16,185,129,0.35)]'
-                    : 'border-emerald-500/35 bg-emerald-500/5'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-[#176843] text-white'
                 }`}
               >
-                <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-mono-tech text-[10px] font-bold uppercase tracking-widest text-emerald-400">
-                  CHK
-                </span>
-                <span className="mt-1 font-mono-tech text-4xl font-extrabold text-emerald-400 sm:text-6xl">
-                  {checksumChar}
-                </span>
-                <span className="mt-2 font-mono-tech text-[10px] text-emerald-400/80">
-                  {packetFrames[4]?.frequency} Hz
-                </span>
-              </div>
-            </div>
-
-            {/* Checksum Formula Proof + 15s Countdown Bar */}
-            <div className="mt-5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-mono-tech text-slate-400">
-                  Checksum:{' '}
-                  <span className="text-slate-200">
-                    ({payloadChars.join(' + ')}) % 16 = {sumDecimal} % 16 ={' '}
-                  </span>
-                  <strong className="text-emerald-400">{checksumInfo.expected}</strong>
-                </span>
-                <span className="inline-flex items-center gap-1 font-mono-tech text-[11px] text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Paket Valid
-                </span>
-              </div>
-
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#090D16]">
-                <div
-                  className={`h-full rounded-full transition-all duration-1000 ease-linear ${
-                    secondsLeft <= 3 ? 'bg-amber-500' : 'bg-cyan-500'
-                  }`}
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
+                CHK
+              </span>
+              <span
+                className={`mt-1 font-mono-tech text-3xl font-bold sm:text-5xl ${
+                  activeFrame && activeFrame.dataSlot === 3 ? 'text-white' : 'text-[#176843]'
+                }`}
+              >
+                {checksumChar}
+              </span>
+              <span
+                className={`mt-1.5 font-mono-tech text-[11px] ${
+                  activeFrame && activeFrame.dataSlot === 3 ? 'text-white/90' : 'text-[#176843]'
+                }`}
+              >
+                {packetFrames[4]?.frequency} Hz
+              </span>
             </div>
           </div>
 
-          {/* Transmission Controls */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#111827] p-6">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300">
-              Kontrol Transmisi
-            </h2>
+          {/* Checksum Formula & 15s Progress Well */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-mono-tech text-[#4A515B]">
+                Rumus checksum:{' '}
+                <strong className="text-[#1C2128]">
+                  ({payloadChars.join(' + ')}) % 16 = {sumDecimal} % 16 = {checksumInfo.expected}
+                </strong>
+              </span>
+              <span className="font-semibold text-[#176843]">Checksum valid</span>
+            </div>
 
-            {/* Mode Switcher */}
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div
+              role="progressbar"
+              aria-label="Sisa waktu token aktif"
+              aria-valuemin={0}
+              aria-valuemax={tokenDuration}
+              aria-valuenow={secondsLeft}
+              className="clay-well h-3 w-full overflow-hidden rounded-[10px] p-0.5"
+            >
+              <div
+                className={`h-full rounded-[8px] transition-all duration-1000 ease-linear ${
+                  secondsLeft <= 3 ? 'bg-[#854D0E]' : 'bg-[#A33015]'
+                }`}
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Band Selector Rocker */}
+          <div className="space-y-2.5">
+            <div className="text-sm font-semibold text-[#1C2128]">Pilih pita frekuensi</div>
+            <div className="clay-well grid grid-cols-1 gap-2 p-1.5 sm:grid-cols-2">
               {Object.values(MODES).map((m) => {
                 const selected = mode === m.id;
                 const isUltra = m.id === 'ULTRASONIC';
@@ -298,39 +299,30 @@ export default function BroadcastPage({
                   <button
                     key={m.id}
                     type="button"
+                    aria-pressed={selected}
                     onClick={() => onModeChange(m.id)}
-                    className={`rounded-xl border p-3.5 text-left transition-all ${
+                    className={`min-h-[56px] rounded-[12px] px-3.5 py-2.5 text-left transition-all ${
                       selected
-                        ? isUltra
-                          ? 'border-amber-500/60 bg-amber-500/10 shadow-[0_0_20px_rgba(245,158,11,0.12)]'
-                          : 'border-cyan-500/60 bg-cyan-500/10 shadow-[0_0_20px_rgba(6,182,212,0.12)]'
-                        : 'border-[#1F2937] bg-[#090D16] hover:border-slate-700'
+                        ? 'bg-[#F6F3EC] text-[#1C2128] shadow-[inset_0_2px_2px_rgba(255,255,255,0.95),0_3px_8px_rgba(52,44,32,0.16)] ring-2 ring-[#1C2128]'
+                        : 'text-[#4A515B] hover:bg-[#EAE6DC]/70 hover:text-[#1C2128]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold">{m.label}</span>
                       <span
-                        className={`text-sm font-bold ${
-                          selected
-                            ? isUltra
-                              ? 'text-amber-300'
-                              : 'text-cyan-300'
-                            : 'text-slate-200'
-                        }`}
-                      >
-                        {m.label}
-                      </span>
-                      <span
-                        className={`rounded px-1.5 py-0.5 font-mono-tech text-[10px] font-semibold ${
+                        className={`rounded-[7px] px-2 py-0.5 font-mono-tech text-[11px] font-bold ${
                           isUltra
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-cyan-500/20 text-cyan-300'
+                            ? 'bg-[#F6E9D2] text-[#854D0E]'
+                            : 'bg-[#FAE7E2] text-[#A33015]'
                         }`}
                       >
                         {m.rangeLabel}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                      {m.description}
+                    <p className="mt-1 text-xs leading-snug text-[#4A515B]">
+                      {isUltra
+                        ? 'Standar anti-titip, terblokir oleh codec telepon dan VoIP.'
+                        : 'Cadangan stabil di kelas berisik dan semua mikrofon ponsel.'}
                     </p>
                   </button>
                 );
@@ -338,90 +330,86 @@ export default function BroadcastPage({
             </div>
 
             {mode === 'ULTRASONIC' && (
-              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200">
-                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <div className="flex items-start gap-2.5 rounded-[14px] border border-[#854D0E]/35 bg-[#F6E9D2] px-3.5 py-2.5 text-xs leading-relaxed text-[#854D0E]">
+                <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  <strong>Mode Ultrasonic Aktif:</strong> Hampir tak terdengar telinga manusia &amp; otomatis memblokir celah panggilan telepon/VoIP. Pastikan volume speaker laptop ≥ 70%.
+                  Mode Ultrasonic hampir tidak terdengar telinga manusia dan memblokir panggilan telepon/VoIP. Naikkan volume speaker laptop minimal 70%.
                 </span>
               </div>
             )}
 
             {audioError && (
-              <div className="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300">
-                {audioError}
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-[14px] border border-[#B42318]/40 bg-[#F9E4E2] px-3.5 py-2.5 text-xs text-[#B42318]"
+              >
+                <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{audioError}</span>
               </div>
             )}
-
-            {/* Action Buttons */}
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={handleManualBroadcast}
-                disabled={isTransmitting && !autoLoop}
-                className={`flex flex-1 items-center justify-center gap-2.5 rounded-xl px-5 py-3.5 text-sm font-bold transition-all focus:outline-none ${
-                  mode === 'ULTRASONIC'
-                    ? 'bg-amber-500 text-slate-950 shadow-[0_0_24px_rgba(245,158,11,0.28)] hover:bg-amber-400 disabled:opacity-70'
-                    : 'bg-cyan-500 text-slate-950 shadow-[0_0_24px_rgba(6,182,212,0.28)] hover:bg-cyan-400 disabled:opacity-70'
-                }`}
-              >
-                <Volume2 className={`h-5 w-5 ${isTransmitting ? 'animate-pulse-signal' : ''}`} />
-                <span>{isTransmitting ? 'Memancarkan Paket (~1.4s)...' : 'Pancarkan Sinyal (1x Paket)'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToggleAutoLoop}
-                className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3.5 text-sm font-semibold transition-all ${
-                  autoLoop
-                    ? 'border-red-500/50 bg-red-500/15 text-red-300 hover:bg-red-500/20'
-                    : 'border-[#1F2937] bg-[#090D16] text-slate-200 hover:border-cyan-500/40 hover:text-cyan-300'
-                }`}
-              >
-                {autoLoop ? (
-                  <>
-                    <Square className="h-4 w-4 fill-current" />
-                    <span>Hentikan Auto-Loop</span>
-                  </>
-                ) : (
-                  <>
-                    <Repeat className="h-4 w-4 text-cyan-400" />
-                    <span>Auto-Loop (Tiap 3 Detik)</span>
-                  </>
-                )}
-              </button>
-            </div>
           </div>
-        </div>
 
-        {/* Right: Live Waveform + Packet Sequence Map */}
-        <div className="space-y-6 lg:col-span-5">
-          <div className="rounded-2xl border border-[#1F2937] bg-[#111827] p-5">
-            <div className="mb-3 flex items-center justify-between">
+          {/* Tactile Broadcast Push-Buttons */}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <button
+              type="button"
+              onClick={handleManualBroadcast}
+              disabled={isTransmitting && !autoLoop}
+              className={`${
+                mode === 'ULTRASONIC' ? 'clay-key-ochre' : 'clay-key-accent'
+              } flex min-h-[52px] flex-1 items-center justify-center gap-2.5 px-5 py-3 text-sm font-bold disabled:opacity-65`}
+            >
+              <BroadcastIcon className="h-5 w-5" />
+              <span>
+                {isTransmitting ? 'Sedang memancarkan (1,4 dtk)...' : 'Pancarkan 1 Paket'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleAutoLoop}
+              className={`${
+                autoLoop ? 'clay-key-danger' : 'clay-key'
+              } flex min-h-[52px] items-center justify-center gap-2 px-4 py-3 text-sm font-bold`}
+            >
+              {autoLoop ? (
+                <>
+                  <StopIcon className="h-4 w-4" />
+                  <span>Hentikan Auto-Loop</span>
+                </>
+              ) : (
+                <>
+                  <RepeatIcon className="h-4 w-4 text-[#A33015]" />
+                  <span>Putar Otomatis (3 dtk)</span>
+                </>
+              )}
+            </button>
+          </div>
+        </section>
+
+        {/* Right Acoustic Monitor Column */}
+        <section
+          aria-label="Monitor sinyal pemancar"
+          className="clay-surface flex flex-col justify-between space-y-5 p-5 sm:p-6 lg:col-span-5"
+        >
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-slate-100">Live Waveform Modulator</h2>
-                <p className="text-xs text-slate-400">
-                  Anti-click envelope 10ms • 200ms/nada + 35ms jeda
+                <h2 className="font-display text-base font-bold text-[#1C2128]">
+                  Monitor Gelombang
+                </h2>
+                <p className="text-xs text-[#4A515B]">
+                  200 ms per simbol, jeda 35 ms, ramp 10 ms
                 </p>
               </div>
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono-tech text-[11px] font-semibold ${
+                className={`rounded-[8px] border px-2.5 py-1 font-mono-tech text-xs font-bold ${
                   isTransmitting
-                    ? mode === 'ULTRASONIC'
-                      ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                      : 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
-                    : 'border-slate-700 bg-slate-800/70 text-slate-400'
+                    ? 'border-[#A33015]/40 bg-[#FAE7E2] text-[#A33015]'
+                    : 'border-[#70685B]/35 bg-[#DFD9CC] text-[#1C2128]'
                 }`}
               >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    isTransmitting
-                      ? mode === 'ULTRASONIC'
-                        ? 'animate-ping bg-amber-400'
-                        : 'animate-ping bg-cyan-400'
-                      : 'bg-slate-500'
-                  }`}
-                />
-                {isTransmitting ? 'ON AIR' : 'STANDBY'}
+                {isTransmitting ? 'MEMANCAR' : 'SIAGA'}
               </span>
             </div>
 
@@ -434,11 +422,11 @@ export default function BroadcastPage({
               height={210}
             />
 
-            {/* 6-Frame Packet Pipeline */}
-            <div className="mt-4">
-              <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
-                <span className="font-mono-tech uppercase tracking-wider">Struktur Paket 16-FSK</span>
-                <span className="font-mono-tech">Total Transmisi: {txCount}x</span>
+            {/* 6-Frame Packet Sequence */}
+            <div>
+              <div className="mb-2 flex items-center justify-between text-xs text-[#4A515B]">
+                <span className="font-semibold text-[#1C2128]">Urutan frame 16-FSK</span>
+                <span className="font-mono-tech">Terkirim: {txCount}x</span>
               </div>
               <div className="grid grid-cols-6 gap-1.5">
                 {packetFrames.map((frame) => {
@@ -452,18 +440,20 @@ export default function BroadcastPage({
                   return (
                     <div
                       key={`frame-${frame.index}`}
-                      className={`rounded-lg border px-1 py-2 text-center transition-all ${
+                      className={`rounded-[10px] border px-1 py-2 text-center transition-colors ${
                         isCurrent
                           ? frame.index === 4
-                            ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
-                            : mode === 'ULTRASONIC'
-                              ? 'border-amber-400 bg-amber-500/20 text-amber-300'
-                              : 'border-cyan-400 bg-cyan-500/20 text-cyan-300'
-                          : 'border-[#1F2937] bg-[#090D16] text-slate-400'
+                            ? 'border-[#176843] bg-[#176843] text-white'
+                            : 'border-[#A33015] bg-[#A33015] text-white'
+                          : 'border-[#70685B]/25 bg-[#EAE6DC] text-[#1C2128]'
                       }`}
                     >
                       <div className="font-mono-tech text-xs font-bold">{label}</div>
-                      <div className="mt-0.5 font-mono-tech text-[9px] opacity-80">
+                      <div
+                        className={`mt-0.5 font-mono-tech text-[10px] ${
+                          isCurrent ? 'text-white/90' : 'text-[#4A515B]'
+                        }`}
+                      >
                         {frame.frequency}
                       </div>
                     </div>
@@ -473,30 +463,12 @@ export default function BroadcastPage({
             </div>
           </div>
 
-          {/* Quick Demo Tip Card */}
-          <div className="rounded-2xl border border-[#1F2937] bg-[#111827] p-5">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400">
-              <Sparkles className="h-4 w-4" />
-              <span>Panduan Live Demo 2 Perangkat</span>
-            </div>
-            <ol className="mt-3 space-y-2 text-xs leading-relaxed text-slate-300">
-              <li>
-                <strong className="text-slate-100">1.</strong> Buka halaman{' '}
-                <span className="font-mono-tech text-cyan-300">/receive</span> di HP mahasiswa (atau tab kedua) dan klik{' '}
-                <strong>Mulai Dengarkan Sinyal</strong>.
-              </li>
-              <li>
-                <strong className="text-slate-100">2.</strong> Pastikan mode frekuensi sama (
-                <span className="font-mono-tech text-cyan-300">{modeCfg.label}</span>), lalu klik{' '}
-                <strong>Pancarkan Sinyal</strong> atau aktifkan <strong>Auto-Loop</strong> di laptop ini.
-              </li>
-              <li>
-                <strong className="text-slate-100">3.</strong> Token akan terdekode otomatis dalam{' '}
-                <span className="font-mono-tech text-emerald-400">~1.4 detik</span> lengkap dengan verifikasi checksum &amp; Device Lock.
-              </li>
-            </ol>
+          {/* Quiet Operating Note */}
+          <div className="clay-well px-4 py-3 text-xs leading-relaxed text-[#4A515B]">
+            <strong className="text-[#1C2128]">Catatan uji 2 perangkat: </strong>
+            Buka tab Penerima di ponsel dengan mode yang sama ({modeCfg.label}), aktifkan mikrofon, lalu tekan Pancarkan 1 Paket di laptop ini.
           </div>
-        </div>
+        </section>
       </div>
 
       <SecurityModal open={securityModalOpen} onClose={() => setSecurityModalOpen(false)} />

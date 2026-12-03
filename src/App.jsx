@@ -7,6 +7,7 @@ import LogsPage from './pages/LogsPage.jsx';
 import { generateToken } from './utils/tokenGenerator.js';
 import {
   addAttendanceLog,
+  clearAllLogs,
   getAttendanceLogs,
   getOrCreateDeviceId,
   resetDemoData,
@@ -50,7 +51,6 @@ export default function App() {
     detectedSymbol: null,
   });
 
-  // Sync URL with tab without page reload
   const handleTabChange = useCallback((nextTab) => {
     setActiveTab(nextTab);
     const nextPath = pathFromTab(nextTab);
@@ -67,7 +67,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Rolling 15-second token countdown
   useEffect(() => {
     const interval = setInterval(() => {
       setSecondsLeft((prev) => {
@@ -97,12 +96,17 @@ export default function App() {
     setLogs(seeded);
   }, []);
 
+  const handleClearAll = useCallback(() => {
+    const empty = clearAllLogs();
+    setLogs(empty);
+  }, []);
+
   const handleTelemetryUpdate = useCallback((nextTelemetry) => {
     setTelemetry((prev) => ({ ...prev, ...nextTelemetry }));
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#090D16] text-slate-100">
+    <div className="flex min-h-screen flex-col bg-[#EAE6DC] text-[#1C2128]">
       <Navbar
         activeTab={activeTab}
         onTabChange={handleTabChange}
@@ -113,7 +117,11 @@ export default function App() {
 
       {inspectorOpen && <InspectorPanel telemetry={telemetry} />}
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      {/* Bottom padding reserves space for the fixed mobile bottom navigation bar (R-03). */}
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-28 sm:px-6 sm:py-8"
+      >
         {activeTab === 'broadcast' && (
           <BroadcastPage
             token={token}
@@ -137,17 +145,20 @@ export default function App() {
         )}
 
         {activeTab === 'logs' && (
-          <LogsPage logs={logs} onResetDemo={handleResetDemo} />
+          <LogsPage
+            logs={logs}
+            onResetDemo={handleResetDemo}
+            onClearAll={handleClearAll}
+            onNavigateReceive={() => handleTabChange('receive')}
+          />
         )}
       </main>
 
-      <footer className="border-t border-[#1F2937] bg-[#090D16] py-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 text-xs text-slate-500 sm:px-6">
+      <footer className="hidden border-t border-[#70685B]/25 bg-[#EAE6DC] py-4 sm:block">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 text-xs text-[#4A515B]">
+          <span>KODE-SUARA: Modem absensi akustik 16-FSK berbasis Web Audio API</span>
           <span className="font-mono-tech">
-            KODE-SUARA • Web Audio 16-FSK Acoustic Modem (Zero-Install, 100% Client-Side)
-          </span>
-          <span className="font-mono-tech">
-            Device ID: <strong className="text-slate-400">{deviceId}</strong>
+            Perangkat: <strong className="text-[#1C2128]">{deviceId}</strong>
           </span>
         </div>
       </footer>

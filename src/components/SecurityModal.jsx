@@ -1,57 +1,65 @@
-import React, { useEffect } from 'react';
-import { X, ShieldCheck, PhoneOff, Waves, Fingerprint, Server } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { CloseIcon, ShieldIcon } from './Icons.jsx';
 
 const MITIGATIONS = [
   {
-    icon: PhoneOff,
-    color: 'text-amber-400 border-amber-500/30 bg-amber-500/10',
-    badge: 'Anti-VoIP & Anti-Voice Note',
-    title: '1. Mode Ultrasonic (17–19 kHz) + Rolling Token 15 Detik',
+    number: '01',
+    tag: 'Anti-VoIP dan Voice Note',
+    title: 'Mode Ultrasonic (17 sampai 18,8 kHz) dan rotasi token 15 detik',
     problem:
-      'Voice note WhatsApp gagal karena token berganti tiap 15 detik, namun panggilan telepon/Discord real-time masih meloloskan suara 2–4 kHz.',
+      'Voice note WhatsApp gagal karena token kedaluwarsa tiap 15 detik, tetapi panggilan telepon atau Discord real-time masih bisa meloloskan nada Audible (2 sampai 4,25 kHz).',
     solution:
-      'Mode Ultrasonic (17–18.8 kHz) menjadi standar utama anti-titip karena codec telepon dan VoIP memotong frekuensi di atas 8–16 kHz. Mode Audible (2–4.25 kHz) disediakan sebagai fallback perangkat dengan mikrofon terbatas.',
+      'Mode Ultrasonic memblokir jalur telepon dan VoIP karena codec suara memotong frekuensi di atas 8 sampai 16 kHz. Mode Audible tetap tersedia sebagai cadangan untuk mikrofon ponsel kelas dasar.',
   },
   {
-    icon: Waves,
-    color: 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10',
-    badge: 'Anti-Noise & Anti-Gema',
-    title: '2. Checksum 1-Karakter (Mod-16) + Dynamic Noise Floor (+15 dB)',
+    number: '02',
+    tag: 'Anti-Noise Ruangan',
+    title: 'Checksum 1 karakter (Mod-16) dan Dynamic Noise Floor (+15 dB)',
     problem:
-      'Kebisingan atau gema ruang kelas besar bisa merusak 1 simbol FSK (misal A723 terbaca A724) dan menghasilkan absen tidak valid.',
+      'Gema atau kebisingan ruang kuliah besar dapat mengubah 1 simbol FSK yang tertangkap (misalnya A723 terbaca A724) sehingga menghasilkan token rusak.',
     solution:
-      'Token 4-karakter menggunakan 3 karakter acak + 1 karakter checksum deterministik (C1+C2+C3) % 16. Dekoder juga hanya menerima puncak frekuensi minimal +15 dB di atas noise floor ruangan dan langsung membuang paket korup.',
+      'Tiga karakter awal dipilih acak dan karakter keempat dihitung dari (C1 + C2 + C3) % 16. Dekoder juga hanya menerima puncak frekuensi minimal +15 dB di atas kebisingan ruangan dan langsung membuang paket korup.',
   },
   {
-    icon: Fingerprint,
-    color: 'text-cyan-400 border-cyan-500/30 bg-cyan-500/10',
-    badge: 'Anti-Titip HP & Multi-Akun',
-    title: '3. Device Lock (1 Perangkat = 1 Absen) + WebAuthn Biometrik',
+    number: '03',
+    tag: 'Anti-Titip HP',
+    title: 'Device Lock (1 perangkat, 1 absen) dan biometrik WebAuthn di produksi',
     problem:
-      'Gelombang suara membuktikan perangkat berada di ruangan, namun mahasiswa bisa mencoba ganti NIM/tab Incognito atau menitipkan HP fisik.',
+      'Gelombang suara membuktikan perangkat berada di ruangan, namun seseorang masih bisa mengganti NIM di ponsel yang sama atau menitipkan ponsel fisik.',
     solution:
-      'Demo mengikat setiap perangkat dengan Device ID (localStorage) sehingga 1 HP tidak bisa mengklaim token yang sama dua kali. Di produksi, dikombinasikan dengan Device Binding server + konfirmasi biometrik WebAuthn (Sidik Jari / FaceID) tepat setelah sinyal tertangkap.',
+      'Versi demo mencatat Device ID dan token terpakai di localStorage agar satu perangkat tidak bisa mengirim dua NIM pada token yang sama. Pada sistem produksi, lapisan ini digabung dengan device binding server serta konfirmasi sidik jari atau FaceID melalui WebAuthn API.',
   },
   {
-    icon: Server,
-    color: 'text-red-400 border-red-500/30 bg-red-500/10',
-    badge: 'Arsitektur Produksi',
-    title: '4. Client-Side MVP Demo vs Verifikasi Server TOTP / HMAC',
+    number: '04',
+    tag: 'Arsitektur Produksi',
+    title: 'Demo client-side di browser dibanding verifikasi server TOTP/HMAC',
     problem:
-      'Pada MVP lomba yang berjalan 100% di browser, pengguna teknis dapat membuka DevTools / Inspect Element untuk melihat logika sisi klien.',
+      'Karena purwarupa berjalan penuh di browser, pengguna teknis dapat membuka DevTools untuk memeriksa kode sisi klien.',
     solution:
-      'Versi demo ini sengaja berjalan 100% client-side agar instan diuji 2 perangkat tanpa biaya server. Pada implementasi produksi, token dibangkitkan oleh backend menggunakan TOTP/HMAC (mirip Google Authenticator) dan divalidasi di server—bukan di browser.',
+      'Versi demo sengaja dijalankan 100% di sisi klien agar mudah diuji dua perangkat tanpa server. Pada sistem produksi, server membuat token berbasis TOTP/HMAC dan memverifikasi hasil dekode mahasiswa di backend.',
   },
 ];
 
 export default function SecurityModal({ open, onClose }) {
+  const closeButtonRef = useRef(null);
+
   useEffect(() => {
     if (!open) return undefined;
+
+    const previouslyFocused = document.activeElement;
+    closeButtonRef.current?.focus();
+
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+        previouslyFocused.focus();
+      }
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -61,84 +69,73 @@ export default function SecurityModal({ open, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="security-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C2128]/55 p-4"
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-[#1F2937] bg-[#111827] shadow-2xl"
+        className="clay-surface max-h-[88vh] w-full max-w-3xl overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#1F2937] bg-[#111827]/95 px-6 py-4 backdrop-blur">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-[#70685B]/25 bg-[#F6F3EC] px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#E3F1E9] text-[#176843]">
+              <ShieldIcon className="h-5 w-5" />
+            </span>
             <div>
-              <h2 id="security-modal-title" className="text-base font-bold text-slate-100 sm:text-lg">
-                Info Keamanan &amp; Arsitektur Produksi
+              <h2 id="security-modal-title" className="font-display text-lg font-bold text-[#1C2128]">
+                Keamanan dan Arsitektur Produksi
               </h2>
-              <p className="text-xs text-slate-400">
-                4 Lapis Mitigasi Celah Absensi Akustik KODE-SUARA
+              <p className="text-xs text-[#4A515B]">
+                Empat celah yang diantisipasi pada protokol akustik KODE-SUARA
               </p>
             </div>
           </div>
+
           <button
+            ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            aria-label="Tutup modal"
-            className="rounded-lg border border-[#1F2937] bg-[#090D16] p-2 text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-100"
+            aria-label="Tutup jendela keamanan"
+            className="clay-key flex min-h-[44px] min-w-[44px] items-center justify-center"
           >
-            <X className="h-4 w-4" />
+            <CloseIcon className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Body */}
         <div className="space-y-4 p-6">
-          {MITIGATIONS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="rounded-xl border border-[#1F2937] bg-[#090D16] p-4"
-              >
-                <div className="flex items-start gap-3.5">
-                  <div
-                    className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${item.color}`}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-100">{item.title}</h3>
-                      <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2 py-0.5 font-mono-tech text-[10px] text-slate-300">
-                        {item.badge}
-                      </span>
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                      <strong className="text-slate-300">Celah:</strong> {item.problem}
-                    </p>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                      <strong className="text-emerald-400">Mitigasi:</strong> {item.solution}
-                    </p>
-                  </div>
-                </div>
+          {MITIGATIONS.map((item) => (
+            <article key={item.number} className="clay-well p-4 sm:p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="font-display text-base font-bold text-[#1C2128]">
+                  <span className="mr-2 font-mono-tech text-sm text-[#A33015]">{item.number}</span>
+                  {item.title}
+                </h3>
+                <span className="rounded-[8px] bg-[#F6F3EC] px-2.5 py-1 text-xs font-semibold text-[#4A515B]">
+                  {item.tag}
+                </span>
               </div>
-            );
-          })}
+              <p className="mt-2.5 text-sm leading-relaxed text-[#4A515B]">
+                <strong className="text-[#1C2128]">Masalah: </strong>
+                {item.problem}
+              </p>
+              <p className="mt-1.5 text-sm leading-relaxed text-[#1C2128]">
+                <strong className="text-[#176843]">Penanganan: </strong>
+                {item.solution}
+              </p>
+            </article>
+          ))}
         </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[#1F2937] bg-[#0D1320] px-6 py-3.5">
-          <span className="font-mono-tech text-[11px] text-slate-400">
-            Protokol: 16-FSK • Mod-16 Checksum • Dynamic Noise Floor +15 dB
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#70685B]/25 bg-[#EAE6DC] px-6 py-4">
+          <span className="font-mono-tech text-xs text-[#4A515B]">
+            16-FSK, Checksum Mod-16, Dynamic Noise Floor +15 dB
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg bg-cyan-500 px-4 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400"
+            className="clay-key-accent min-h-[44px] px-5 py-2 text-sm font-semibold"
           >
-            Tutup
+            Tutup Ringkasan
           </button>
         </div>
       </div>

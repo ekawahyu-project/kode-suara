@@ -1,33 +1,27 @@
 import React from 'react';
-import { Activity, Radio, ShieldCheck, Cpu, Waves } from 'lucide-react';
 
-function getStateBadgeStyle(state) {
+function getStateTone(state) {
   switch (state) {
     case 'SUCCESS':
-      return 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300';
+      return 'bg-[#E3F1E9] text-[#176843] border-[#176843]/40';
     case 'READING':
     case 'VALIDATING':
     case 'TRANSMITTING':
-      return 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300';
+      return 'bg-[#FAE7E2] text-[#A33015] border-[#A33015]/40';
     case 'LISTENING':
-      return 'border-amber-500/40 bg-amber-500/15 text-amber-300';
+      return 'bg-[#F6E9D2] text-[#854D0E] border-[#854D0E]/40';
     case 'CHECKSUM_ERROR':
     case 'DEVICE_LOCKED':
-      return 'border-red-500/40 bg-red-500/15 text-red-300';
+      return 'bg-[#F9E4E2] text-[#B42318] border-[#B42318]/40';
     default:
-      return 'border-slate-700 bg-slate-800/80 text-slate-300';
+      return 'bg-[#F6F3EC] text-[#1C2128] border-[#70685B]/45';
   }
 }
 
-function getChecksumBadgeStyle(status) {
-  switch (status) {
-    case 'VALID':
-      return 'text-emerald-400';
-    case 'CORRUPT':
-      return 'text-red-400';
-    default:
-      return 'text-slate-400';
-  }
+function getChecksumColor(status) {
+  if (status === 'VALID') return 'text-[#176843]';
+  if (status === 'CORRUPT') return 'text-[#B42318]';
+  return 'text-[#4A515B]';
 }
 
 export default function InspectorPanel({ telemetry }) {
@@ -48,93 +42,73 @@ export default function InspectorPanel({ telemetry }) {
 
   return (
     <section
-      aria-label="Signal Inspector Telemetry"
-      className="border-b border-cyan-500/20 bg-[#0C1322]"
+      aria-label="Telemetri Signal Inspector"
+      className="border-b border-[#70685B]/25 bg-[#DFD9CC]"
     >
-      <div className="mx-auto max-w-6xl px-4 py-3 sm:px-6">
-        <div className="mb-2.5 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#06B6D4]" />
-            <span className="font-mono-tech text-[11px] font-bold uppercase tracking-widest text-cyan-400">
-              Signal Inspector — Live Telemetry (Throttled 150ms)
-            </span>
-          </div>
-          <span className="font-mono-tech text-[11px] text-slate-400">
-            BAND: <strong className={mode === 'ULTRASONIC' ? 'text-amber-400' : 'text-cyan-400'}>{mode}</strong>
+      <div className="mx-auto max-w-6xl px-4 py-3.5 sm:px-6">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-semibold text-[#1C2128]">
+            Telemetri Signal Inspector (pembaruan tiap 150 ms)
+          </span>
+          <span className="font-mono-tech text-[#4A515B]">
+            Pita aktif:{' '}
+            <strong className={mode === 'ULTRASONIC' ? 'text-[#854D0E]' : 'text-[#A33015]'}>
+              {mode}
+            </strong>
           </span>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-          {/* 1. Decoder State */}
-          <div className="rounded-lg border border-[#1F2937] bg-[#111827] px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-              <Activity className="h-3.5 w-3.5 text-cyan-400" />
-              <span>Decoder State</span>
-            </div>
+          <div className="rounded-[14px] border border-[#70685B]/25 bg-[#F6F3EC] px-3.5 py-2.5 shadow-[inset_0_2px_2px_rgba(255,255,255,0.85),0_2px_6px_rgba(52,44,32,0.08)]">
+            <div className="text-xs font-medium text-[#4A515B]">Status Dekoder</div>
             <div className="mt-1.5 flex items-center justify-between gap-2">
               <span
-                className={`inline-flex rounded border px-2 py-0.5 font-mono-tech text-xs font-bold ${getStateBadgeStyle(
+                className={`inline-flex rounded-[8px] border px-2 py-0.5 font-mono-tech text-xs font-bold ${getStateTone(
                   decoderState
                 )}`}
               >
                 {decoderState}
               </span>
               {detectedSymbol && (
-                <span className="font-mono-tech text-[11px] text-slate-400">
-                  SYM: <strong className="text-slate-100">{detectedSymbol}</strong>
+                <span className="font-mono-tech text-xs font-semibold text-[#1C2128]">
+                  Simbol {detectedSymbol}
                 </span>
               )}
             </div>
           </div>
 
-          {/* 2. Peak Frequency */}
-          <div className="rounded-lg border border-[#1F2937] bg-[#111827] px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-              <Waves className="h-3.5 w-3.5 text-cyan-400" />
-              <span>Peak Frequency</span>
-            </div>
-            <p className="mt-1.5 font-mono-tech text-sm font-bold text-slate-100">
-              {peakFreq > 0 ? `${peakFreq} Hz` : '— Hz'}
+          <div className="rounded-[14px] border border-[#70685B]/25 bg-[#F6F3EC] px-3.5 py-2.5 shadow-[inset_0_2px_2px_rgba(255,255,255,0.85),0_2px_6px_rgba(52,44,32,0.08)]">
+            <div className="text-xs font-medium text-[#4A515B]">Frekuensi Puncak</div>
+            <p className="mt-1.5 font-mono-tech text-sm font-bold text-[#1C2128]">
+              {peakFreq > 0 ? `${peakFreq} Hz` : '0 Hz (diam)'}
             </p>
           </div>
 
-          {/* 3. Signal vs Noise Floor */}
-          <div className="rounded-lg border border-[#1F2937] bg-[#111827] px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-              <Radio className="h-3.5 w-3.5 text-amber-400" />
-              <span>Signal vs Noise Floor</span>
-            </div>
-            <p className="mt-1.5 font-mono-tech text-xs font-semibold text-slate-100">
-              <span>{peakDb} dB</span>{' '}
-              <span className="text-slate-400">
-                (Floor: {noiseFloorDb} dB,{' '}
-                <span className={snrDb >= 15 ? 'text-emerald-400' : 'text-slate-300'}>
-                  SNR: {snrPrefix} dB
-                </span>
+          <div className="rounded-[14px] border border-[#70685B]/25 bg-[#F6F3EC] px-3.5 py-2.5 shadow-[inset_0_2px_2px_rgba(255,255,255,0.85),0_2px_6px_rgba(52,44,32,0.08)]">
+            <div className="text-xs font-medium text-[#4A515B]">Sinyal vs Noise Floor</div>
+            <p className="mt-1.5 font-mono-tech text-xs font-semibold text-[#1C2128]">
+              {peakDb} dB{' '}
+              <span className="text-[#4A515B]">
+                (Floor {noiseFloorDb} dB,{' '}
+                <strong className={snrDb >= 15 ? 'text-[#176843]' : 'text-[#1C2128]'}>
+                  SNR {snrPrefix} dB
+                </strong>
                 )
               </span>
             </p>
           </div>
 
-          {/* 4. Checksum Status */}
-          <div className="rounded-lg border border-[#1F2937] bg-[#111827] px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-              <span>Checksum Status</span>
-            </div>
-            <p className={`mt-1.5 font-mono-tech text-sm font-bold ${getChecksumBadgeStyle(checksumStatus)}`}>
+          <div className="rounded-[14px] border border-[#70685B]/25 bg-[#F6F3EC] px-3.5 py-2.5 shadow-[inset_0_2px_2px_rgba(255,255,255,0.85),0_2px_6px_rgba(52,44,32,0.08)]">
+            <div className="text-xs font-medium text-[#4A515B]">Status Checksum</div>
+            <p className={`mt-1.5 font-mono-tech text-sm font-bold ${getChecksumColor(checksumStatus)}`}>
               {checksumStatus}
             </p>
           </div>
 
-          {/* 5. Audio Engine */}
-          <div className="rounded-lg border border-[#1F2937] bg-[#111827] px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-              <Cpu className="h-3.5 w-3.5 text-slate-400" />
-              <span>Audio Engine</span>
-            </div>
-            <p className="mt-1.5 font-mono-tech text-xs font-semibold text-slate-200">
-              {sampleRate} Hz <span className="text-slate-500">|</span> FFT {fftSize}
+          <div className="rounded-[14px] border border-[#70685B]/25 bg-[#F6F3EC] px-3.5 py-2.5 shadow-[inset_0_2px_2px_rgba(255,255,255,0.85),0_2px_6px_rgba(52,44,32,0.08)]">
+            <div className="text-xs font-medium text-[#4A515B]">Mesin Audio</div>
+            <p className="mt-1.5 font-mono-tech text-xs font-semibold text-[#1C2128]">
+              {sampleRate} Hz, FFT {fftSize}
             </p>
           </div>
         </div>
